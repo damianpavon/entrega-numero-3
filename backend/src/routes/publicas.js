@@ -13,6 +13,7 @@ const crearComentarios = require('../controllers/comentarios');
 const crearAuth = require('../controllers/auth');
 const { requiereLogin } = require('../middlewares/autenticado');
 const a = require('../utils/asincrono');
+const { cuerpoError } = require('../utils/respuestas');
 
 // Aquí (y solo aquí) se conectan los controladores con los modelos reales.
 const restaurantes = crearRestaurantes({ Restaurante, Carta });
@@ -25,7 +26,7 @@ const limitadorLogin = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' },
+  message: cuerpoError(429, 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.'),
 });
 
 const router = express.Router();

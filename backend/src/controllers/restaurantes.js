@@ -1,5 +1,6 @@
 'use strict';
 const { enteroPositivo, listaIds } = require('../utils/validacion');
+const { fallar } = require('../utils/respuestas');
 
 // CONTROLADOR: valida la entrada, pide datos al MODELO y responde JSON.
 module.exports = function crearControladorRestaurantes({ Restaurante, Carta }) {
@@ -7,7 +8,7 @@ module.exports = function crearControladorRestaurantes({ Restaurante, Carta }) {
     const id = enteroPositivo(req.params.id);
     const restaurante = id ? await Restaurante.buscarPorId(id) : null;
     if (!restaurante) {
-      res.status(404).json({ error: 'El restaurante no existe.' });
+      fallar(res, 404, 'El restaurante no existe.');
       return null;
     }
     return restaurante;
@@ -39,7 +40,7 @@ module.exports = function crearControladorRestaurantes({ Restaurante, Carta }) {
     const r = await cargar(req, res);
     if (!r) return;
     const ids = listaIds(req.query.ids);
-    if (ids === null) return res.status(400).json({ error: 'Lista de productos inválida.' });
+    if (ids === null) return fallar(res, 400, 'Lista de productos inválida.');
     res.json({ items: await Carta.itemsDisponibles(r.id, ids) });
   }
 

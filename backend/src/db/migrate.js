@@ -26,8 +26,8 @@ async function migrar() {
       if (demo.password && !config.esProduccion) {
         const hash = await bcrypt.hash(demo.password, 10);
         await cliente.query(
-          `INSERT INTO usuarios (nombre, email, password_hash) VALUES ($1, $2, $3)
-           ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, nombre = EXCLUDED.nombre, estado = TRUE`,
+          `INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES ($1, $2, $3, 'admin')
+           ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, nombre = EXCLUDED.nombre, rol = 'admin', estado = TRUE`,
           [demo.nombre, demo.email, hash]
         );
         console.log(`[db] usuario demo listo: ${demo.email}`);

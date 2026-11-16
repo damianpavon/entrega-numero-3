@@ -78,7 +78,7 @@ test('comentarios: texto vacío o demasiado largo responde 400', async () => {
   }
 });
 
-const usuarioBD = { id: 3, nombre: 'Ana', email: 'ana@x.cl', password_hash: 'hash-ana' };
+const usuarioBD = { id: 3, nombre: 'Ana', email: 'ana@x.cl', rol: 'cliente', password_hash: 'hash-ana' };
 const Usuario = { buscarPorEmail: async (e) => (e === 'ana@x.cl' ? usuarioBD : null) };
 const comparar = async (pass, hash) => hash === 'hash-ana' && pass === 'ClaveCorrecta#1';
 
@@ -88,10 +88,10 @@ test('login correcto: regenera la sesión y entrega un token CSRF nuevo', async 
   const res = crearRes();
   await c.login(req, res, (e) => { throw e; });
   assert.strictEqual(res.code, 200);
-  assert.deepStrictEqual(res.body.usuario, { nombre: 'Ana' });
+  assert.deepStrictEqual(res.body.usuario, { nombre: 'Ana', rol: 'cliente' });
   assert.notStrictEqual(res.body.csrfToken, 'viejo');
   assert.match(res.body.csrfToken, /^[0-9a-f]{64}$/);
-  assert.deepStrictEqual(req.session.usuario, { id: 3, nombre: 'Ana' });
+  assert.deepStrictEqual(req.session.usuario, { id: 3, nombre: 'Ana', rol: 'cliente' });
   assert.ok(!('password_hash' in res.body.usuario));
 });
 
@@ -131,8 +131,8 @@ test('sesion y logout', async () => {
   assert.strictEqual(sinToken.session.csrf, res.body.csrfToken);
 
   res = crearRes();
-  c.sesion(crearReq({ session: { csrf: 't', usuario: { id: 3, nombre: 'Ana' } } }), res);
-  assert.deepStrictEqual(res.body.usuario, { nombre: 'Ana' });
+  c.sesion(crearReq({ session: { csrf: 't', usuario: { id: 3, nombre: 'Ana', rol: 'admin' } } }), res);
+  assert.deepStrictEqual(res.body.usuario, { nombre: 'Ana', rol: 'admin' });
 
   res = crearRes();
   c.logout(crearReq({ method: 'POST', session: { usuario: { id: 3, nombre: 'Ana' } } }), res, (e) => { throw e; });

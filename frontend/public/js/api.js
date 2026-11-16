@@ -1,9 +1,10 @@
 // Cliente de la API REST (/api). El token CSRF se obtiene de GET /api/sesion y se envía
 // en la cabecera X-CSRF-Token en cada petición que modifica datos.
 export class ErrorApi extends Error {
-  constructor(mensaje, estado) {
+  constructor(mensaje, estado, detalles) {
     super(mensaje);
     this.estado = estado;
+    this.detalles = detalles || {}; // errores por campo: { precio: 'Debe ser un número entero.' }
   }
 }
 
@@ -32,11 +33,13 @@ async function pedir(ruta, { metodo = 'GET', cuerpo, reintento = true } = {}) {
     await api.sesion();
     return pedir(ruta, { metodo, cuerpo, reintento: false });
   }
-  if (!resp.ok) throw new ErrorApi((datos && datos.error) || 'Ocurrió un error inesperado.', resp.status);
+  if (!resp.ok) throw new ErrorApi((datos && datos.error) || 'Ocurrió un error inesperado.', resp.status, datos && datos.detalles);
   return datos;
 }
 
 export const api = {
+  /** Llamada genérica (la usa el panel de administración): api.llamar('PUT', '/admin/items/3', { precio: 900 }) */
+  llamar: (metodo, ruta, cuerpo) => pedir(ruta, { metodo, cuerpo }),
   async sesion() {
     const d = await pedir('/sesion');
     csrf = d.csrfToken;

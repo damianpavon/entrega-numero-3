@@ -22,7 +22,7 @@ Esta entrega reconstruye la carta digital como **Front-End + Back-End separados*
 
 ![Arquitectura](arquitectura.png)
 
-**MVC.** *Modelos*: `backend/src/models` (SQL parametrizado). *Controladores*: `backend/src/controllers` + `routes/api.js`. *Vista*: la SPA de `frontend/public` (HTML/CSS/JS) que consume la API.
+**MVC.** *Modelos*: `backend/src/models` (SQL parametrizado). *Controladores*: `backend/src/controllers`, rutas en `backend/src/routes` (`publicas.js`, `admin.js`). *Vista*: el sitio de `frontend/public` con el diseño original (Bootstrap): `index.html`, `carta.html`, `pedido.html` y `admin.html`, con módulos JS que consumen la API.
 
 **Sesiones en PostgreSQL** (`connect-pg-simple`): así varias instancias detrás del Load Balancer comparten el inicio de sesión.
 
@@ -39,6 +39,15 @@ Esta entrega reconstruye la carta digital como **Front-End + Back-End separados*
 | `GET /api/restaurantes/:id/items?ids=1,2` | Precios vigentes de productos (para el pedido) | no |
 | `GET /api/restaurantes/:id/comentarios` | Comentarios | no |
 | `POST /api/restaurantes/:id/comentarios` | Publicar comentario | sesión + CSRF |
+| `GET /api` | Índice de endpoints (documentación) | no |
+
+**Errores:** siempre `{ "error": "mensaje", "codigo": "...", "detalles": {campo: mensaje} }` con el estado HTTP correcto (400, 401, 403, 404, 429, 503).
+
+## 3.1.1 Panel de administración (rol `admin`)
+
+Página `/admin.html`. Endpoints bajo `/api/admin` (exigen sesión, rol admin y CSRF): CRUD de restaurantes (con dirección), cartas, categorías y productos (borrado lógico), estructura completa de un restaurante y eliminación de comentarios. Los datos se validan en el servidor (largos, precio 0–10.000.000, puntuación 0–5).
+
+Crear un administrador: `node backend/scripts/crear-usuario.js "Nombre" correo clave admin`. En desarrollo, el usuario demo es admin; en producción no existe.
 
 ## 3.2 Tres ambientes
 
@@ -87,6 +96,10 @@ Qué crea el stack: RDS PostgreSQL 16 cifrado (clave en Secrets Manager), Applic
 
 **Rollback:** `IMAGE_TAG=<etiqueta anterior> ./infra/deploy.sh prod --aws`.
 
+**AWS Learner Lab:** use `infra/aws/carta-digital-academy.yml` (reutiliza `LabInstanceProfile`; parámetros `DbPassword` y `SessionSecretValue` ocultos). Para actualizar: subir las imágenes con una etiqueta nueva (p. ej. `v2`) y volver a desplegar el stack con los mismos secretos (misma `DbPassword`).
+
+**CSP:** la única excepción externa es Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`), necesaria para las tipografías del tema original.
+
 ## 5.1 Cloudflare (paso manual)
 
 1. Cloudflare → dominio → **DNS** → agregar **CNAME** `carta` apuntando al `AlbDnsName` que imprime el script, con proxy activado.
@@ -126,9 +139,9 @@ Qué crea el stack: RDS PostgreSQL 16 cifrado (clave en Secrets Manager), Applic
 
 Realizado en el entorno de desarrollo del trabajo:
 
-- 19 pruebas del backend y 9 del frontend (todas pasan).
+- 33 pruebas del backend y 9 del frontend (todas pasan).
 - Las consultas SQL reales de los modelos se ejecutaron contra PostgreSQL 16 (incluido un intento de inyección guardado como texto).
-- Prueba en navegador (Chromium) de la SPA contra los controladores y modelos reales: listado, carta, pedido, precios del servidor, login, comentario con HTML guardado como texto, cierre de sesión, rutas inexistentes y ausencia de violaciones de CSP.
+- Prueba en navegador (Chromium) del sitio contra los routers, controladores y modelos reales (SQL real en PostgreSQL): listado, carta, pedido, login, comentarios, panel admin completo (crear, validar, editar, ocultar, moderar y eliminar), vista móvil y ausencia de violaciones de CSP.
 - `docker compose config` de los tres ambientes, validación de la plantilla CloudFormation y `bash -n` del script.
 
 **No se pudo ejecutar** (el entorno no tenía acceso a Docker en ejecución, a `npm install` ni a AWS): el arranque real con Express instalado, `docker build`, `nginx -t` y el despliegue en AWS. Se recomienda ejecutar primero el ambiente de desarrollo local y QA antes de AWS; si `npm ci` crea un `package-lock.json`, súbalo al repositorio.

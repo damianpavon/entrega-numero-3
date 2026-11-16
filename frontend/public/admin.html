@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administración</title>
+  <link rel="icon" href="img/Fevicon.png" type="image/png">
+
+  <link rel="stylesheet" href="vendors/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="vendors/themify-icons/themify-icons.css">
+  <link rel="stylesheet" href="vendors/owl-carousel/owl.theme.default.min.css">
+  <link rel="stylesheet" href="vendors/owl-carousel/owl.carousel.min.css">
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/extra.css">
+</head>
+<body>
+<nav class="navbar navbar-light bg-light" id="barra-sesion" aria-label="Sesión"></nav>
+  <section>
+    <div class="container contendor">
+      <div class="row">
+        <div class="col-lg-12">
+          <div class="centrado"><div class="media justify-content-center"><img class="logosintituciones" src="img/logo.png" width="190" alt="PNK Security"></div></div>
+          <h4 class="intro-title centrado">Administración</h4>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="container contendor">
+      <div id="aviso" role="status"></div>
+      <div class="row" id="panel" hidden>
+        <div class="col-lg-3">
+          <h5>Restaurantes</h5>
+          <button type="button" class="btn btn-success btn-sm mb-2" id="nuevo-restaurante">Nuevo restaurante</button>
+          <div class="list-group panel-lista" id="lista"></div>
+        </div>
+        <div class="col-lg-9" id="detalle"></div>
+      </div>
+      <div id="sin-acceso" class="alert alert-info centrado" hidden>Inicia sesión con una cuenta de administrador (arriba) para usar el panel.</div>
+    </div>
+  </section>
+
+  <div id="modal-form" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="modal-titulo" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-titulo"></h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="modal-body" id="modal-cuerpo"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-confirmar" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-body" id="confirmar-texto"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal" id="confirmar-no">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="confirmar-si">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer-area section-gap"><br>
+    <div class="container">
+      <div class="footer-bottom row align-items-center text-center">
+        <p class="footer-text m-0 col-md-12">
+          Copyright 2020, Todos los Derechos reservados PNK, <br>
+          Sitio desarrollado para la Explotación de Vulnerabilidades Web, Laboratorio de Programación Segura I<br><b>Área Tecnologías de Información y Ciberseguridad - Inacap Sede La Serena</b>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="vendors/jquery/jquery-3.2.1.min.js"></script>
+  <script src="vendors/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="vendors/owl-carousel/owl.carousel.min.js"></script>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

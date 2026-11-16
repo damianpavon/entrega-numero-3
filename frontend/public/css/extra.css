@@ -1,0 +1,13 @@
+/* Complementos al tema original. No cambian su aspecto: reemplazan los atributos style="..."
+   del HTML original (la política de seguridad CSP no permite estilos escritos dentro del HTML). */
+.centrado { text-align: center; }
+.sin-margen { margin: 0; }
+.logo-restaurante { max-width: 100%; height: auto; }
+.contador-pedido { margin-left: 4px; }
+.cursor { cursor: pointer; }
+.nombre-campo { font-weight: 600; }
+.sesion-error { min-height: 1.5em; }
+.panel-lista .list-group-item { cursor: pointer; }
+.fila-oculta { opacity: .55; }
+.tabla-admin td, .tabla-admin th { vertical-align: middle; }
+.boton-icono { padding: 0 .4rem; }
