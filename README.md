@@ -1,6 +1,6 @@
 # Carta Digital — PNK Security
 
-Trabajo de Desarrollo Seguro (INACAP La Serena) — 3ª entrega. Autores: Carlos Araya y Matías Puelles.
+Trabajo de Desarrollo Seguro (INACAP La Serena) — 3ª y 4ª entrega. Autores: Carlos Araya y Matías Puelles.
 
 Carta digital de restaurantes: **frontend** estático (Nginx) + **API REST** (Node.js 22 + Express) + **PostgreSQL 16**, en dos contenedores Docker más la base de datos, con tres ambientes y despliegue en AWS como código.
 
@@ -8,8 +8,9 @@ Carta digital de restaurantes: **frontend** estático (Nginx) + **API REST** (No
 frontend/   Sitio multipágina con el diseño original (Bootstrap) + panel admin + Nginx + Dockerfile
 backend/    API REST (MVC: models, controllers, routes) + Dockerfile + pruebas
 docker/     docker-compose dev / qa / prod y env/*.env.example
-infra/      deploy.sh y aws/carta-digital.yml (cuenta normal) / carta-digital-academy.yml (AWS Learner Lab)
-docs/       Manual_de_Implementacion.pdf (procedimiento completo) y diagrama
+infra/      deploy.sh, aws/carta-digital.yml (cuenta normal), carta-digital-academy.yml (Learner Lab), verificar.sh, demo-autoscaling.sh
+jenkins/    Jenkins en Docker (Dockerfile, compose, plugins) · Jenkinsfile en la raíz
+docs/       Manual_de_Implementacion.pdf, JENKINS.md, Seguridad_OWASP_MITRE.md y diagrama
 ```
 
 ## Inicio rápido (desarrollo)
@@ -20,7 +21,7 @@ docker compose --env-file docker/env/dev.env -f docker/docker-compose.dev.yml up
 # http://localhost:8080   usuario demo (solo desarrollo): demo@carta.cl / Demo#Dev2026
 ```
 
-QA: `docker-compose.qa.yml` (puerto 8081). Producción / AWS: `./infra/deploy.sh prod --aws`. Cloudflare es el único paso manual. Todo el detalle está en **docs/Manual_de_Implementacion.pdf**.
+QA: `docker-compose.qa.yml` (puerto 8081). Producción / AWS: `./infra/deploy.sh prod --aws` (AWS Academy: `./infra/deploy.sh qa --aws --academy`; verificar con `./infra/aws/verificar.sh qa`). Jenkins (4ª entrega): `Jenkinsfile` y `docs/JENKINS.md`. Cloudflare es el único paso manual. Todo el detalle está en **docs/Manual_de_Implementacion.pdf**.
 
 ## Panel de administración
 
