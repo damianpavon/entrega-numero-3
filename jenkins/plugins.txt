@@ -6,3 +6,5 @@ credentials-binding
 plain-credentials
 aws-credentials
 timestamper
+dependency-check-jenkins-plugin
+htmlpublisher
