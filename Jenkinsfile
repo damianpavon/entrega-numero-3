@@ -55,7 +55,7 @@ pipeline {
                 -v odc-data:/usr/share/dependency-check/data \
                 owasp/dependency-check:latest \
                 --scan backend --project carta-digital --format HTML --format XML \
-                --out reports/dependency-check --failOnCVSS 7
+                --out reports/dependency-check --noupdate --failOnCVSS 7
             '''
           }
           post {
