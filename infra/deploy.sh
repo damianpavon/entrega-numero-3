@@ -18,24 +18,29 @@
 #   ./infra/deploy.sh qa   --aws          # AWS, ambiente QA
 #   ./infra/deploy.sh prod --aws          # AWS, ambiente Producción
 #   ./infra/deploy.sh qa   --aws --destroy  # elimina el stack de AWS
+#   ./infra/deploy.sh qa   --aws --academy  # AWS Academy / Learner Lab (plantilla sin IAM propio)
 #
 # Variables opcionales (AWS): AWS_REGION, VPC_ID, SUBNET_IDS (a,b), CERTIFICATE_ARN,
 #                             IMAGE_TAG, MIN_SIZE, MAX_SIZE
+# Solo con --academy:         DB_PASSWORD y SESSION_SECRET (alfanuméricos). Si no se definen se generan
+#                             una vez y se guardan en infra/aws/.secretos-<ambiente>.env (ignorado por Git);
+#                             hay que conservarlos: actualizar el stack exige la misma DB_PASSWORD.
 # =====================================================================
 set -euo pipefail
 
 AMBIENTE="${1:-}"; shift || true
-MODO="local"; DESTRUIR="no"
+MODO="local"; DESTRUIR="no"; ACADEMY="no"
 for arg in "$@"; do
   case "$arg" in
     --aws) MODO="aws" ;;
     --destroy) DESTRUIR="si" ;;
+    --academy) ACADEMY="si" ;;
     *) echo "Opción desconocida: $arg" >&2; exit 1 ;;
   esac
 done
 
 case "$AMBIENTE" in dev|qa|prod) ;; *)
-  echo "Uso: $0 <dev|qa|prod> [--aws] [--destroy]" >&2; exit 1 ;;
+  echo "Uso: $0 <dev|qa|prod> [--aws] [--academy] [--destroy]" >&2; exit 1 ;;
 esac
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -138,7 +143,11 @@ desplegar_aws() {
 
   paso "3-4) Infraestructura como código: RDS + Auto Scaling + Load Balancer (CloudFormation)"
   if [[ "$AMBIENTE" == "prod" && -z "${CERTIFICATE_ARN:-}" ]]; then
-    falla "Producción exige HTTPS en el Load Balancer: define CERTIFICATE_ARN (certificado ACM de la región)."
+    if [[ "$ACADEMY" == "si" ]]; then
+      echo "AVISO: producción sin CERTIFICATE_ARN (AWS Academy). El tramo Cloudflare -> ALB irá sin cifrar; usa solo para la demo." >&2
+    else
+      falla "Producción exige HTTPS en el Load Balancer: define CERTIFICATE_ARN (certificado ACM de la región)."
+    fi
   fi
   local semilla="false"; [[ "$AMBIENTE" == "qa" ]] && semilla="true"
   local prot="false";    [[ "$AMBIENTE" == "prod" ]] && prot="true"
@@ -150,9 +159,31 @@ desplegar_aws() {
     MinSize="${MIN_SIZE:-1}" MaxSize="${MAX_SIZE:-3}"
   )
   [[ -n "${CERTIFICATE_ARN:-}" ]] && parametros+=(CertificateArn="$CERTIFICATE_ARN")
+
+  local plantilla="infra/aws/carta-digital.yml"
+  if [[ "$ACADEMY" == "si" ]]; then
+    plantilla="infra/aws/carta-digital-academy.yml"
+    # Learner Lab no deja crear roles ni usar Secrets Manager: las claves entran como parámetros ocultos.
+    local sec="infra/aws/.secretos-${AMBIENTE}.env"
+    if [[ -f "$sec" ]]; then
+      # shellcheck disable=SC1090
+      source "$sec"
+      echo "Usando claves guardadas en $sec"
+    fi
+    DB_PASSWORD="${DB_PASSWORD:-$(openssl rand -hex 16)}"
+    SESSION_SECRET="${SESSION_SECRET:-$(openssl rand -hex 32)}"
+    [[ "$DB_PASSWORD" =~ ^[A-Za-z0-9]{12,}$ ]] || falla "DB_PASSWORD: solo letras y números, mínimo 12."
+    [[ "$SESSION_SECRET" =~ ^[A-Za-z0-9]{32,}$ ]] || falla "SESSION_SECRET: solo letras y números, mínimo 32."
+    if [[ ! -f "$sec" ]]; then
+      ( umask 077; printf 'DB_PASSWORD=%s\nSESSION_SECRET=%s\n' "$DB_PASSWORD" "$SESSION_SECRET" > "$sec" )
+      echo "Claves generadas y guardadas en $sec  (guárdalas: se necesitan para actualizar el stack)"
+    fi
+    parametros+=(DbPassword="$DB_PASSWORD" SessionSecretValue="$SESSION_SECRET")
+  fi
+
   aws cloudformation deploy --region "$region" \
     --stack-name "$stack" \
-    --template-file infra/aws/carta-digital.yml \
+    --template-file "$plantilla" \
     --capabilities CAPABILITY_IAM \
     --no-fail-on-empty-changeset \
     --parameter-overrides "${parametros[@]}"

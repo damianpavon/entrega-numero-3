@@ -7,3 +7,5 @@ docker/env/*.env
 .env
 infra/aws/outputs.json
 coverage/
+# Claves generadas por deploy.sh --academy
+infra/aws/.secretos-*
