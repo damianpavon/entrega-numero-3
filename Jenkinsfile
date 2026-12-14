@@ -44,22 +44,19 @@ pipeline {
       parallel {
         stage('npm audit') {
           steps {
-            // Bloquea el pipeline en rojo si hay vulnerabilidades altas o críticas
             dir('backend') { sh 'npm audit --omit=dev --audit-level=high' }
           }
         }
         stage('OWASP Dependency-Check') {
           steps {
-            withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-              sh '''
-                mkdir -p reports/dependency-check
-                docker run --rm -u 0 -v "$WORKSPACE":"$WORKSPACE" -w "$WORKSPACE" \
-                  -v odc-data:/usr/share/dependency-check/data \
-                  owasp/dependency-check:latest \
-                  --scan backend --project carta-digital --format HTML --format XML \
-                  --out reports/dependency-check --nvdApiKey "$NVD_API_KEY" --failOnCVSS 7
-              '''
-            }
+            sh '''
+              mkdir -p reports/dependency-check
+              docker run --rm -u 0 -v "$WORKSPACE":"$WORKSPACE" -w "$WORKSPACE" \
+                -v odc-data:/usr/share/dependency-check/data \
+                owasp/dependency-check:latest \
+                --scan backend --project carta-digital --format HTML --format XML \
+                --out reports/dependency-check --failOnCVSS 7
+            '''
           }
           post {
             always {
