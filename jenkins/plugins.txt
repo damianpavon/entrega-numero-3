@@ -1,0 +1,8 @@
+workflow-aggregator
+git
+github
+pipeline-stage-view
+credentials-binding
+plain-credentials
+aws-credentials
+timestamper

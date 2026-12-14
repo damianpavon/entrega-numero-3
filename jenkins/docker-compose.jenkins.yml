@@ -1,0 +1,15 @@
+# Levantar Jenkins:  docker compose -f jenkins/docker-compose.jenkins.yml up -d --build
+# Abrir http://localhost:8090
+name: jenkins
+services:
+  jenkins:
+    build: .
+    ports:
+      - "8090:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+volumes:
+  jenkins_home:
