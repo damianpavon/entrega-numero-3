@@ -1,5 +1,5 @@
 ---
-title: "Carta Digital PNK Security — Manual de implementación (3ª entrega)"
+title: "Carta Digital PNK Security — Manual de implementación (3ª y 4ª entrega)"
 author: "Carlos Araya · Matías Puelles — Desarrollo Seguro, INACAP La Serena"
 lang: es
 ---
@@ -96,7 +96,7 @@ Qué crea el stack: RDS PostgreSQL 16 cifrado (clave en Secrets Manager), Applic
 
 **Rollback:** `IMAGE_TAG=<etiqueta anterior> ./infra/deploy.sh prod --aws`.
 
-**AWS Learner Lab:** use `infra/aws/carta-digital-academy.yml` (reutiliza `LabInstanceProfile`; parámetros `DbPassword` y `SessionSecretValue` ocultos). Para actualizar: subir las imágenes con una etiqueta nueva (p. ej. `v2`) y volver a desplegar el stack con los mismos secretos (misma `DbPassword`).
+**AWS Learner Lab (AWS Academy):** no permite crear roles IAM; use la opción `--academy` (sección 5.2).
 
 **CSP:** la única excepción externa es Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`), necesaria para las tipografías del tema original.
 
@@ -106,6 +106,38 @@ Qué crea el stack: RDS PostgreSQL 16 cifrado (clave en Secrets Manager), Applic
 2. **SSL/TLS** → modo **Full (strict)** si se desplegó con `CERTIFICATE_ARN`; si no, *Flexible* (solo QA).
 3. **Edge Certificates** → activar *Always Use HTTPS*.
 4. Verificar `https://carta.tudominio.cl/api/health` → `{"status":"ok"}`.
+
+## 5.2 AWS Academy (Learner Lab): paso a paso
+
+El Learner Lab usa la plantilla `infra/aws/carta-digital-academy.yml` (reutiliza `LabInstanceProfile`; las claves entran como parámetros ocultos). El script lo resuelve con `--academy`.
+
+```bash
+# 1) Credenciales: Start Lab > AWS Details > AWS CLI > Show; pegar en ~/.aws/credentials (incluye aws_session_token)
+export AWS_REGION=us-east-1
+aws sts get-caller-identity                 # comprueba que funcionan
+
+# 2) Un solo comando: construye las imágenes, las sube a ECR, crea RDS + Auto Scaling + Load Balancer
+./infra/deploy.sh qa --aws --academy        # 10 a 15 minutos (la base de datos es lo más lento)
+
+# 3) Verificar todo lo creado
+./infra/aws/verificar.sh qa
+```
+
+`deploy.sh --academy` genera `DB_PASSWORD` y `SESSION_SECRET` una sola vez y los guarda en `infra/aws/.secretos-qa.env` (ignorado por Git). **Conserve ese archivo:** actualizar el stack exige la misma clave de base de datos. Para actualizar la aplicación basta volver a ejecutar el mismo comando (nueva etiqueta de imagen = actualización progresiva, una instancia a la vez). Rollback: `IMAGE_TAG=<etiqueta anterior> ./infra/deploy.sh qa --aws --academy`. Para eliminar todo y no gastar crédito del laboratorio: `./infra/deploy.sh qa --aws --academy --destroy`.
+
+## 5.3 Balanceador de carga y Auto Scaling
+
+Ya están definidos como código en la plantilla (no hay que crearlos a mano):
+
+| Recurso | Configuración |
+|---|---|
+| Application Load Balancer | Internet-facing, escucha en 80 (y 443 si hay certificado ACM) |
+| Target Group | Puerto 8080, *health check* en `/api/live` cada 20 s (2 aciertos = sano, 3 fallos = fuera) |
+| Auto Scaling Group | 1 a 3 instancias (`MIN_SIZE`/`MAX_SIZE`), `HealthCheckType: ELB`, actualización progresiva |
+| Política de escalado | Seguimiento de objetivo: CPU promedio 60 % |
+| RDS PostgreSQL 16 | Cifrado, privado, Multi-AZ solo en producción |
+
+Para demostrarlo: `./infra/aws/demo-autoscaling.sh qa 300 40` genera carga durante 5 minutos y muestra cómo cambia la cantidad de instancias. También puede forzarse con `aws autoscaling set-desired-capacity --auto-scaling-group-name <grupo> --desired-capacity 2`.
 
 # 6. Variables de entorno
 
@@ -144,7 +176,7 @@ Realizado en el entorno de desarrollo del trabajo:
 - Prueba en navegador (Chromium) del sitio contra los routers, controladores y modelos reales (SQL real en PostgreSQL): listado, carta, pedido, login, comentarios, panel admin completo (crear, validar, editar, ocultar, moderar y eliminar), vista móvil y ausencia de violaciones de CSP.
 - `docker compose config` de los tres ambientes, validación de la plantilla CloudFormation y `bash -n` del script.
 
-**No se pudo ejecutar** (el entorno no tenía acceso a Docker en ejecución, a `npm install` ni a AWS): el arranque real con Express instalado, `docker build`, `nginx -t` y el despliegue en AWS. Se recomienda ejecutar primero el ambiente de desarrollo local y QA antes de AWS; si `npm ci` crea un `package-lock.json`, súbalo al repositorio.
+**No se pudo ejecutar** (el entorno no tenía acceso a Docker en ejecución, a `npm install` ni a AWS): el arranque real con Express instalado, `docker build`, `nginx -t` y el despliegue en AWS. Se recomienda ejecutar primero el ambiente de desarrollo local y QA antes de AWS. El repositorio ya incluye `backend/package-lock.json` (compilaciones reproducibles con `npm ci`) y `npm audit` no reporta vulnerabilidades en las dependencias de producción. `deploy.sh` y los scripts de `infra/aws` pasan `shellcheck`, y las dos plantillas pasan `cfn-lint` (la de Academy solo avisa que las claves van como parámetros).
 
 Recomendación para producción: limitar el Security Group del ALB a los rangos IP de Cloudflare (https://www.cloudflare.com/ips/), porque con `TRUST_PROXY=3` un acceso directo al ALB podría falsificar `X-Forwarded-For` y esquivar el límite de intentos. La app se conecta a RDS con el usuario administrador generado por Secrets Manager; un usuario de aplicación con privilegios mínimos queda como mejora.
 
@@ -157,6 +189,18 @@ Recomendación para producción: limitar el Security Group del ALB a los rangos 
 | 502 en `/api/` | El backend no está sano: `docker compose logs backend` |
 | El script rechaza el `.env` | Aún contiene valores `CAMBIAR` |
 
-# 10. Siguiente entrega (referencia)
+# 10. 4ª entrega: Jenkins como orquestador
 
-La 4ª entrega agrega Jenkins con complementos OWASP y MITRE; el repositorio ya separa pruebas, imágenes y plantilla de infraestructura para integrarlas en un *pipeline*.
+El archivo `Jenkinsfile` define el *pipeline*; Jenkins se levanta con `docker compose -f jenkins/docker-compose.jenkins.yml up -d --build` (http://localhost:8090). Guía completa en `docs/JENKINS.md`.
+
+| Etapa | Automática / manual | Herramienta |
+|---|---|---|
+| Pruebas backend y frontend | Automática (cada commit) | `node --test` |
+| Dependencias vulnerables | Automática | `npm audit` y **OWASP Dependency-Check** (plugin de Jenkins) |
+| Construcción de imágenes | Automática | `docker build` |
+| **Aprobación** | **Manual: botón "Desplegar"** | `input` de Jenkins |
+| Despliegue (local o AWS) | Tras la aprobación | `infra/deploy.sh` |
+| Verificación | Tras el despliegue | `docker compose ps` / `infra/aws/verificar.sh` |
+| Análisis dinámico | Tras el despliegue | **OWASP ZAP** (informe publicado) |
+
+Los secretos nunca están en Git: viven en las credenciales de Jenkins. La relación de cada control con OWASP Top 10 y MITRE (CVE, CWE, ATT&CK) está en `docs/Seguridad_OWASP_MITRE.md`.
